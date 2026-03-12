@@ -1,0 +1,5 @@
+{
+  "name": "끓는점 공유 보드",
+  "description": "중학교 과학 실험: 물의 양에 따른 끓는점 측정 결과를 반별, 모둠별로 공유하고 비교하는 웹앱입니다.",
+  "requestFramePermissions": []
+}

@@ -1,0 +1,81 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    
+    // ===============================================================
+    // Assumed Data Model
+    // ===============================================================
+    //
+    // Collection: experiments
+    // Document ID: auto-generated
+    // Fields:
+    //   - classNumber: number (required, 1-11)
+    //   - groupNumber: number (required, 1-8)
+    //   - waterVolume: number (required, > 0)
+    //   - boilingPoint: number (required, > 0)
+    //   - photoData: string (required, base64 image data, < 800000 chars)
+    //   - createdAt: timestamp (required)
+    //   - authorUid: string (required, matches auth.uid)
+    //   - authorName: string (required, matches auth.token.name)
+    //
+    // ===============================================================
+
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+    
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+    
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+    
+    function isDocOwner() {
+      return isAuthenticated() && request.auth.uid == resource.data.authorUid;
+    }
+    
+    function uidUnchanged() {
+      return !('authorUid' in request.resource.data) ||
+        request.resource.data.authorUid == request.auth.uid;
+    }
+    
+    function uidNotModified() {
+      return !('authorUid' in request.resource.data) ||
+        request.resource.data.authorUid == resource.data.authorUid;
+    }
+    
+    function hasRequiredFields(fields) {
+      return request.resource.data.keys().hasAll(fields);
+    }
+    
+    function hasOnlyAllowedFields(fields) {
+      return request.resource.data.keys().hasOnly(fields);
+    }
+    
+    function areImmutableFieldsUnchanged(fields) {
+      return !request.resource.data.diff(resource.data).affectedKeys().hasAny(fields);
+    }
+
+    // Domain Validators
+    function isValidExperiment(data) {
+      return hasOnlyAllowedFields(['classNumber', 'groupNumber', 'waterVolume', 'boilingPoint', 'photoData', 'createdAt', 'authorName']) &&
+             data.classNumber is number && data.classNumber >= 1 && data.classNumber <= 11 &&
+             data.groupNumber is number && data.groupNumber >= 1 && data.groupNumber <= 8 &&
+             data.waterVolume is number && data.waterVolume > 0 && data.waterVolume <= 10000 &&
+             data.boilingPoint is number && data.boilingPoint > 0 && data.boilingPoint <= 200 &&
+             data.photoData is string && data.photoData.size() > 0 && data.photoData.size() < 800000 &&
+             data.createdAt is timestamp &&
+             data.authorName is string && data.authorName.size() > 0 && data.authorName.size() < 100;
+    }
+
+    match /experiments/{experimentId} {
+      allow read: if true;
+      allow create: if isValidExperiment(request.resource.data);
+      allow update: if isValidExperiment(request.resource.data) &&
+                    areImmutableFieldsUnchanged(['createdAt']);
+      allow delete: if true;
+    }
+  }
+}

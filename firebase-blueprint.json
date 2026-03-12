@@ -1,0 +1,26 @@
+{
+  "entities": {
+    "Experiment": {
+      "title": "Experiment",
+      "description": "A student group's experiment result",
+      "type": "object",
+      "properties": {
+        "classNumber": { "type": "number", "description": "Class number (1-11)" },
+        "groupNumber": { "type": "number", "description": "Group number (1-8)" },
+        "waterVolume": { "type": "number", "description": "Volume of water in ml" },
+        "boilingPoint": { "type": "number", "description": "Boiling point in Celsius" },
+        "photoData": { "type": "string", "description": "Base64 encoded image data" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "authorUid": { "type": "string" },
+        "authorName": { "type": "string" }
+      },
+      "required": ["classNumber", "groupNumber", "waterVolume", "boilingPoint", "photoData", "createdAt", "authorUid", "authorName"]
+    }
+  },
+  "firestore": {
+    "experiments/{experimentId}": {
+      "schema": { "$ref": "#/entities/Experiment" },
+      "description": "Stores experiment results"
+    }
+  }
+}
